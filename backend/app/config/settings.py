@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     jwt_minutes: int = 60
     bootstrap_admin_email: str = "admin@example.com"
     bootstrap_admin_password: str = ""
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:6173,http://127.0.0.1:6173"
     redis_url: str = "redis://localhost:6379/0"
     async_ingestion: bool = False
     minio_endpoint: str = ""

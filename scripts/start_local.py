@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    for port in (8001, 5173):
+    for port in (8001, 6173):
         with socket.socket() as connection:
             if connection.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(f"Port {port} is already in use; stop its existing service first.")
@@ -30,7 +30,7 @@ def main():
                     (log_dir / f"{name}.stderr.log").open("w") as stderr:
                 processes[name] = subprocess.Popen(command, cwd=cwd, stdout=stdout, stderr=stderr,
                                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
-        for url in ("http://127.0.0.1:8001/health", "http://127.0.0.1:5173"):
+        for url in ("http://127.0.0.1:8001/health", "http://127.0.0.1:6173"):
             deadline = time.monotonic() + 25
             while True:
                 if any(process.poll() is not None for process in processes.values()):
@@ -53,7 +53,7 @@ def main():
         raise
     (log_dir / "local-processes.json").write_text(
         json.dumps({name: process.pid for name, process in processes.items()}), encoding="utf-8")
-    print("Demo: http://127.0.0.1:5173")
+    print("Demo: http://127.0.0.1:6173")
     print("API: http://127.0.0.1:8001/docs")
     print("Logs and launcher PIDs: var/")
 

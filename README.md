@@ -182,18 +182,6 @@ bash scripts/service.sh frontend stop
 
 Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Linux `/data/soft/opensearch-3.8.0`、Windows `D:\soft\opensearch-3.8.0`；安装在其他位置时，可设置 `OPENSEARCH_HOME`。日志和 PID 文件分别写入 `var/log/` 与 `var/run/`。
 
-**异步任务（可选）：**默认上传为同步处理。启用异步上传，或使用失败版本重试功能时，需要配置并启动 Redis 和 Celery worker。Linux 在 `backend` 目录运行：
-
-```bash
-../.venv/bin/python -m celery -A app.tasks.ingestion:celery_app worker --loglevel=INFO
-```
-
-Windows 在 `backend` 目录运行：
-
-```powershell
-..\.venv\Scripts\python.exe -m celery -A app.tasks.ingestion:celery_app worker --pool=solo --loglevel=INFO
-```
-
 ### 登录与演示账号
 
 打开统一登录页面：<http://localhost:6173/>。演示数据库包含以下账号：

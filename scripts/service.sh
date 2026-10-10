@@ -127,10 +127,10 @@ start() {
       [[ -d "$ROOT/frontend/node_modules" ]] || { echo 'Frontend dependencies are missing; run pnpm install in frontend/.' >&2; return 1; }
       if command -v pnpm >/dev/null 2>&1; then
         setsid bash -c 'cd "$1"; shift; exec "$@"' _ "$ROOT/frontend" pnpm \
-          run dev -- --host 127.0.0.1 --port 6173 --strictPort >>"$log_file" 2>&1 </dev/null &
+          run dev --host 0.0.0.0 --port 6173 --strictPort >>"$log_file" 2>&1 </dev/null &
       elif command -v npm >/dev/null 2>&1; then
         setsid bash -c 'cd "$1"; shift; exec "$@"' _ "$ROOT/frontend" npm \
-          run dev -- --host 127.0.0.1 --port 6173 --strictPort >>"$log_file" 2>&1 </dev/null &
+          run dev -- --host 0.0.0.0 --port 6173 --strictPort >>"$log_file" 2>&1 </dev/null &
       else
         echo 'Neither pnpm nor npm was found on PATH.' >&2
         return 1

@@ -14,12 +14,7 @@ backend/logs/
 /backend/alembic/
 /backend/archive/
 /frontend/package-lock.json
-/.idea/inspectionProfiles/profiles_settings.xml
-/.idea/.gitignore
-/.idea/agentServe.iml
-/.idea/misc.xml
-/.idea/modules.xml
-/.idea/vcs.xml
+/.idea/
 /readme.txt
 /todo_list.png
 /TODO_README.md

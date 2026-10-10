@@ -82,6 +82,35 @@ check_opensearch_install() {
   fi
 }
 
+prepare_opensearch_user() {
+  local service_user="${OPENSEARCH_USER:-opensearch}" service_group
+  command -v runuser >/dev/null 2>&1 || {
+    echo 'The runuser command is required to start OpenSearch as a non-root user.' >&2
+    return 1
+  }
+  if ! id "$service_user" >/dev/null 2>&1; then
+    if ! command -v useradd >/dev/null 2>&1; then
+      echo 'The useradd command is required to create the OpenSearch service user.' >&2
+      return 1
+    fi
+    useradd --system --user-group --no-create-home --home-dir /nonexistent \
+      --shell /sbin/nologin "$service_user"
+    echo "Created OpenSearch system user: $service_user" >&2
+  fi
+  service_group="$(id -gn "$service_user")"
+
+  if [[ "$ACTION" == start ]]; then
+    # OpenSearch writes persistent index data and runtime logs to these directories.
+    install -d -o "$service_user" -g "$service_group" \
+      "$opensearch_home/data" "$opensearch_home/logs"
+    chown -R "$service_user:$service_group" "$opensearch_home/data" "$opensearch_home/logs"
+  fi
+
+  # The service script records its PID and output log under the project root.
+  chown -R "$service_user:$service_group" "$RUN_DIR" "$LOG_DIR"
+  printf '%s' "$service_user"
+}
+
 status() {
   local pid
   if pid="$(read_running_pid)"; then
@@ -205,8 +234,14 @@ stop() {
   echo "$ACTION_SERVICE stopped (forced after timeout)."
 }
 
-if [[ "$ACTION_SERVICE" == opensearch && "$ACTION" != start ]]; then
+if [[ "$ACTION_SERVICE" == opensearch ]]; then
   check_opensearch_install || exit 1
+  if [[ "$EUID" -eq 0 ]]; then
+    service_user="$(prepare_opensearch_user)" || exit 1
+    echo "Running OpenSearch service command as $service_user."
+    exec runuser -u "$service_user" -- env OPENSEARCH_HOME="$opensearch_home" \
+      bash "$ROOT/scripts/service.sh" opensearch "$ACTION"
+  fi
 fi
 
 case "$ACTION" in

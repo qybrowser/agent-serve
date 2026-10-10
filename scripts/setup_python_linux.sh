@@ -13,11 +13,11 @@ if [[ ! -f "$requirements" ]]; then
 fi
 
 if [[ ! -x "$python_path" ]]; then
-  if ! command -v python3 >/dev/null 2>&1; then
+  if ! command -v python >/dev/null 2>&1; then
     echo 'Python 3 was not found. Install Python 3 and its venv package first.' >&2
     exit 1
   fi
-  python3 -m venv "$venv_path"
+  python -m venv "$venv_path"
 fi
 
 "$python_path" -m pip install -r "$requirements"

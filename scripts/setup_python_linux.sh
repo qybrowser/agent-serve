@@ -20,5 +20,5 @@ if [[ ! -x "$python_path" ]]; then
   python -m venv "$venv_path"
 fi
 
-"$python_path" -m pip install -r "$requirements"
+"$python_path" -m pip install -r "$requirements" --only-binary :all:
 echo "Python environment ready: $venv_path"

@@ -100,6 +100,18 @@ prepare_opensearch_user() {
   service_group="$(id -gn "$service_user")"
 
   if [[ "$ACTION" == start ]]; then
+    # The service user needs read/traverse access to the distribution, including
+    # config/jvm.options.d, while the installation remains owned by its installer.
+    chgrp "$service_group" "$opensearch_home"
+    chmod g+rx "$opensearch_home"
+    local install_dir
+    for install_dir in bin config lib modules plugins jdk; do
+      if [[ -e "$opensearch_home/$install_dir" ]]; then
+        chgrp -R "$service_group" "$opensearch_home/$install_dir"
+        chmod -R g+rX "$opensearch_home/$install_dir"
+      fi
+    done
+
     # OpenSearch writes persistent index data and runtime logs to these directories.
     install -d -o "$service_user" -g "$service_group" \
       "$opensearch_home/data" "$opensearch_home/logs"

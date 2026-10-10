@@ -28,6 +28,7 @@ type ChunkRow = { ordinal: number; section: string; content: string;
 const rows = ref<Row[]>([]),
   loading = ref(false),
   busy = ref(false),
+  reindexing = ref(false),
   uploadVisible = ref(false),
   upgradingDocumentId = ref<number | null>(null),
   upgradingDocument = ref<Row | null>(null),
@@ -83,6 +84,38 @@ async function load() {
     emit("error", e);
   } finally {
     loading.value = false;
+  }
+}
+async function syncPublishedKnowledge() {
+  if (reindexing.value || busy.value) return;
+  try {
+    await ElMessageBox.confirm(
+      "系统将从 MySQL 读取当前商户全部已发布知识版本，并写入或更新 OpenSearch。此操作不会重新生成向量，也不会修改版本状态。",
+      "同步已发布知识",
+      { type: "warning", confirmButtonText: "开始同步", cancelButtonText: "取消" },
+    );
+  } catch {
+    return;
+  }
+
+  reindexing.value = true;
+  try {
+    const result = await api<{ published_versions: number; indexed_chunks: number; missing_embeddings: number }>(
+      "/api/admin/knowledge/reindex", "POST", {}, props.token,
+    );
+    if (result.missing_embeddings > 0) {
+      ElMessage.warning(
+        `已同步 ${result.published_versions} 个版本、${result.indexed_chunks} 个切片；其中 ${result.missing_embeddings} 个切片没有向量，语义检索可能不完整。`,
+      );
+    } else {
+      ElMessage.success(
+        `同步完成：${result.published_versions} 个已发布版本、${result.indexed_chunks} 个切片。`,
+      );
+    }
+  } catch (e) {
+    emit("error", e);
+  } finally {
+    reindexing.value = false;
   }
 }
 async function preview(id: number, status: string) {
@@ -269,7 +302,7 @@ watch(() => props.accountId, load);
     v-model:page-size="pageSize"
   >
     <template #actions
-      ><el-button v-if="editable && props.page === 'documents'" @click="openFaq">新增 FAQ</el-button><el-button
+      ><el-button v-if="editable && props.page === 'documents'" :loading="reindexing" :disabled="busy" @click="syncPublishedKnowledge">同步已发布知识</el-button><el-button v-if="editable && props.page === 'documents'" @click="openFaq">新增 FAQ</el-button><el-button
         v-if="editable && props.page === 'documents'"
         type="primary"
         @click="uploadVisible = true"

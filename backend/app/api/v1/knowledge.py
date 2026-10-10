@@ -12,7 +12,8 @@ from app.config.settings import settings
 from app.core.database import get_db
 from app.models import User, Document, DocumentVersion, Chunk, AuditLog, utcnow
 from app.core.security import role_required
-from app.services.knowledge import parse_file, save_original, delete_original, search_headers, index_chunks, retrieve
+from app.services.knowledge import (parse_file, save_original, delete_original, search_headers,
+                                    index_chunks, retrieve, reindex_published_knowledge)
 from app.services.knowledge_lifecycle import active_version, utc_naive
 from app.services.knowledge_editor import suggest_chunks
 from app.services.runtime_config import active_prompt_values
@@ -24,6 +25,26 @@ from app.services.accounts import PLATFORMS, require_account
 from app.services.runtime_config import active_config
 
 router = APIRouter(tags=["knowledge"])
+
+
+@router.post("/api/admin/knowledge/reindex")
+def reindex_knowledge(user: User = Depends(role_required("ADMIN", "KNOWLEDGE_MANAGER")),
+                      db: Session = Depends(get_db)):
+    check_rate_limit(f"knowledge-reindex:{user.id}", 2, 300)
+    if not settings().opensearch_url:
+        raise HTTPException(503, "尚未配置 OpenSearch，无法同步知识索引")
+    try:
+        result = reindex_published_knowledge(db, user.tenant_id)
+    except Exception as exc:
+        db.rollback()
+        logging.exception("Knowledge index synchronization failed for tenant %s", user.tenant_id)
+        raise HTTPException(503, "OpenSearch 同步失败，请查看后端日志后重试") from exc
+
+    db.add(AuditLog(tenant_id=user.tenant_id, actor=f"staff:{user.id}",
+                    action="knowledge_reindex", target="opensearch:knowledge_chunks",
+                    detail=result))
+    db.commit()
+    return result
 
 
 @router.get('/api/admin/knowledge/test-search')

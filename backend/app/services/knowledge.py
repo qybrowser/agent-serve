@@ -198,14 +198,16 @@ def ensure_index(dimension: int | None = None):
                 update.raise_for_status()
 
 
-def index_chunks(db: Session, version: DocumentVersion, document: Document):
+def index_chunks(db: Session, version: DocumentVersion, document: Document,
+                 rows: list[Chunk] | None = None) -> int:
     s = settings()
     if not s.opensearch_url:
-        return
+        return 0
     model_config = active_config(db, document.tenant_id, "model")
     dimension = int(model_config.get("embedding_dim") or s.embedding_dim)
     ensure_index(dimension)
-    rows = db.scalars(select(Chunk).where(Chunk.document_version_id == version.id)).all()
+    if rows is None:
+        rows = db.scalars(select(Chunk).where(Chunk.document_version_id == version.id)).all()
     with httpx.Client(timeout=20) as client:
         for row in rows:
             body = {"tenant_id": document.tenant_id, "account_id": document.account_id,
@@ -218,6 +220,34 @@ def index_chunks(db: Session, version: DocumentVersion, document: Document):
             r = client.put(f"{s.opensearch_url.rstrip('/')}/knowledge_chunks/_doc/{row.id}?refresh=true",
                            headers=search_headers(), json=body)
             r.raise_for_status()
+    return len(rows)
+
+
+def reindex_published_knowledge(db: Session, tenant_id: int | None = None) -> dict[str, int]:
+    """Restore published knowledge documents in OpenSearch from MySQL chunks."""
+    if not settings().opensearch_url:
+        raise ProviderError("opensearch_not_configured")
+    query = (select(DocumentVersion, Document)
+             .join(Document, DocumentVersion.document_id == Document.id)
+             .where(DocumentVersion.status == "PUBLISHED"))
+    if tenant_id is not None:
+        query = query.where(Document.tenant_id == tenant_id)
+
+    versions = db.execute(query.order_by(DocumentVersion.id)).all()
+    chunk_count = 0
+    missing_embeddings = 0
+    for version, document in versions:
+        chunks = db.scalars(
+            select(Chunk).where(Chunk.document_version_id == version.id).order_by(Chunk.ordinal)
+        ).all()
+        missing_embeddings += sum(not chunk.embedding for chunk in chunks)
+        chunk_count += index_chunks(db, version, document, chunks)
+
+    return {
+        "published_versions": len(versions),
+        "indexed_chunks": chunk_count,
+        "missing_embeddings": missing_embeddings,
+    }
 
 
 def delete_index_version(version_id: int):

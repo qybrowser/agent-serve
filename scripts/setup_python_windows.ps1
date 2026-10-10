@@ -3,6 +3,8 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $requirements = Join-Path $projectRoot 'backend\requirements.txt'
 $venvPath = Join-Path $projectRoot '.venv'
 $pythonPath = Join-Path $venvPath 'Scripts\python.exe'
+$indexUrl = $env:PIP_INDEX_URL
+if ([string]::IsNullOrWhiteSpace($indexUrl)) { $indexUrl = 'https://pypi.tuna.tsinghua.edu.cn/simple' }
 
 if (-not (Test-Path -LiteralPath $requirements)) {
     throw "Requirements file not found: $requirements"
@@ -19,7 +21,7 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python virtual environment.' }
 }
 
-& $pythonPath -m pip install -r $requirements
+& $pythonPath -m pip install -r $requirements --index-url $indexUrl
 if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
 
 Write-Output "Python environment ready: $venvPath"

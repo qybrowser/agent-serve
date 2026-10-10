@@ -6,6 +6,7 @@ project_root="$(cd -- "$script_dir/.." && pwd)"
 requirements="$project_root/backend/requirements.txt"
 venv_path="$project_root/.venv"
 python_path="$venv_path/bin/python"
+export PIP_INDEX_URL="${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
 
 if [[ ! -f "$requirements" ]]; then
   echo "Requirements file not found: $requirements" >&2
@@ -20,5 +21,5 @@ if [[ ! -x "$python_path" ]]; then
   python -m venv "$venv_path"
 fi
 
-"$python_path" -m pip install -r "$requirements" --only-binary :all:
+"$python_path" -m pip install -r "$requirements" --index-url "$PIP_INDEX_URL" --only-binary :all:
 echo "Python environment ready: $venv_path"

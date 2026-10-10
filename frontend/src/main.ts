@@ -1,12 +1,16 @@
-import { createApp } from "vue";
+import { createApp, h } from "vue";
 import { createPinia } from "pinia";
-import ElementPlus from "element-plus";
+import { ElConfigProvider } from "element-plus/es/components/config-provider/index.mjs";
+import "element-plus/es/components/config-provider/style/css";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
-import "element-plus/dist/index.css";
 import App from "./App.vue";
 import "./style.css";
+import { registerElementPlusComponents } from "./elementPlus";
 
-createApp(App)
-  .use(createPinia())
-  .use(ElementPlus, { locale: zhCn })
-  .mount("#app");
+const app = createApp({
+  render: () => h(ElConfigProvider, { locale: zhCn }, () => h(App)),
+});
+
+app.use(createPinia());
+registerElementPlusComponents(app);
+app.mount("#app");

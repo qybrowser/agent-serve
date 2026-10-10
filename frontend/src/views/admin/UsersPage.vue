@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from "vue";
-import {
-  ElMessage,
-  ElMessageBox,
-  type FormInstance,
-  type FormRules,
-} from "element-plus";
+import { ElMessage } from "element-plus/es/components/message/index.mjs";
+import { ElMessageBox } from "element-plus/es/components/message-box/index.mjs";
+import "element-plus/es/components/message/style/css";
+import "element-plus/es/components/message-box/style/css";
+import type { FormInstance, FormRules } from "element-plus/es/components/form/index.mjs";
 import { api } from "../../api";
 import ListPage from "../../components/admin/ListPage.vue";
 import { formatLocalDateTime } from "../../domain/datetime";

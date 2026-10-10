@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
-import { ElMessage, type FormInstance } from "element-plus";
+import { ElMessage } from "element-plus/es/components/message/index.mjs";
+import "element-plus/es/components/message/style/css";
+import type { FormInstance } from "element-plus/es/components/form/index.mjs";
 import { api } from "../../api";
 import type { AdminProps } from "../../domain/roles";
 const props = defineProps<AdminProps>(),

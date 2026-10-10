@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage } from "element-plus/es/components/message/index.mjs";
+import "element-plus/es/components/message/style/css";
 import { api } from "../../api";
 import { routes, outcomes, locations, payloadLabels, json, time, type TraceDetail, type TraceNode } from "../../domain/traces";
 const props = defineProps<{ detail: TraceDetail; token: string }>();

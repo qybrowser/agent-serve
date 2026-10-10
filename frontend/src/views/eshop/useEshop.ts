@@ -1,6 +1,9 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useLocalList } from "../../composables/useLocalList";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus/es/components/message/index.mjs";
+import { ElMessageBox } from "element-plus/es/components/message-box/index.mjs";
+import "element-plus/es/components/message/style/css";
+import "element-plus/es/components/message-box/style/css";
 import { api } from "../../api";
 
 type User = {

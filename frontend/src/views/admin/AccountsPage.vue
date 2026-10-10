@@ -1,6 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage } from "element-plus/es/components/message/index.mjs";
+import 'element-plus/es/components/message/style/css';
 import { api } from '../../api';
 import type { AdminProps } from '../../domain/roles';
 const props = defineProps<AdminProps>();

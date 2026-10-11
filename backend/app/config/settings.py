@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     database_url: str = "sqlite:///../agentserve.db"
     jwt_secret: str = "change-me-before-production"
-    jwt_minutes: int = 60
+    jwt_minutes: int = 10080
     bootstrap_admin_email: str = "admin@example.com"
     bootstrap_admin_password: str = ""
     cors_origins: str = "http://localhost:6173,http://127.0.0.1:6173"

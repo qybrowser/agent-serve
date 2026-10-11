@@ -184,14 +184,18 @@ Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Li
 
 ### 登录与演示账号
 
-打开统一登录页面：<http://localhost:6173/>。演示数据库包含以下账号：
+**在线演示地址：**<http://47.96.14.88:6173/>
+
+演示环境供体验和学习使用，账号及数据为公共演示内容，可能被其他访问者查看、修改或清理。请勿随意添加无关测试数据，也不要录入真实个人信息、联系方式、订单信息、密码、密钥等敏感数据，或发布违法违规内容。用户需对自行提交的数据及操作负责；由此产生的违规或其他后果由用户承担。
+
+演示数据库包含以下账号：
 
 | 用户名 | 默认密码 | 角色 |
 | --- | --- | --- |
 | `admin@demo.local` | `yOcRyaBxPMu8OZ6zIIUuz5Pn` | 运营 / 管理员 |
+| `pdd-buyer-1001` | `DJjBs4DnUmUsF6TQpoo` | 拼多多买家 |
 | `pdd-agent-a` | `oKfnIxDr5DgGXKgNYqA` | 拼多多客服甲 |
 | `pdd-agent-b` | `JR_eVGiHu1nAJJrquaI` | 拼多多客服乙 |
-| `pdd-buyer-1001` | `DJjBs4DnUmUsF6TQpoo` | 拼多多买家 |
 
 以上是演示环境账号。公开部署前请更换或禁用演示账号与默认密钥。
 

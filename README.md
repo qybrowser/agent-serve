@@ -2,7 +2,7 @@
 
 面向电商商家的智能客服与运营管理系统，支持拼多多演示场景。项目提供买家咨询、知识检索、订单查询、人工客服协同，以及后台知识和运营数据管理能力。
 
-> 这是独立的开源版项目说明，仓库原有 `README.md` 保持不变。代码托管平台通常默认展示根目录的 `README.md`；若要将本文设为仓库首页说明，需要在发布时另行调整首页文件安排。
+> 本文件是仓库首页的开源版项目说明。原项目说明保留在 [`primary_readme.md`](primary_readme.md)。
 
 ## 1. 项目介绍
 
@@ -33,7 +33,20 @@ flowchart LR
 
 MySQL 保存业务数据、知识版本、文档切片及向量；OpenSearch 为知识检索提供索引。Redis/Celery 只用于可选的异步文档处理。OpenSearch 重建或清空后，可在运营后台“知识库 → 文档管理”使用“同步已发布知识”恢复索引。
 
-## 2. 快速入门
+## 2. 在线演示
+
+**演示地址：**<http://47.96.14.88:6173/>
+
+演示环境供体验和学习使用，账号及数据为公共演示内容，可能被其他访问者查看、修改或清理。请勿随意添加无关测试数据，也不要录入真实个人信息、联系方式、订单信息、密码、密钥等敏感数据，或发布违法违规内容。用户需对自行提交的数据及操作负责；由此产生的违规或其他后果由用户承担。
+
+| 角色 | 账号 | 密码 |
+| --- | --- | --- |
+| 运营 / 管理员 | `admin@demo.local` | `yOcRyaBxPMu8OZ6zIIUuz5Pn` |
+| 拼多多买家 | `pdd-buyer-1001` | `DJjBs4DnUmUsF6TQpoo` |
+| 拼多多客服甲 | `pdd-agent-a` | `oKfnIxDr5DgGXKgNYqA` |
+| 拼多多客服乙 | `pdd-agent-b` | `JR_eVGiHu1nAJJrquaI` |
+
+## 3. 快速入门
 
 ### 环境要求
 
@@ -182,13 +195,9 @@ bash scripts/service.sh frontend stop
 
 Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Linux `/data/soft/opensearch-3.8.0`、Windows `D:\soft\opensearch-3.8.0`；安装在其他位置时，可设置 `OPENSEARCH_HOME`。日志和 PID 文件分别写入 `var/log/` 与 `var/run/`。
 
-### 登录与演示账号
+### 本地登录与演示账号
 
-**在线演示地址：**<http://47.96.14.88:6173/>
-
-演示环境供体验和学习使用，账号及数据为公共演示内容，可能被其他访问者查看、修改或清理。请勿随意添加无关测试数据，也不要录入真实个人信息、联系方式、订单信息、密码、密钥等敏感数据，或发布违法违规内容。用户需对自行提交的数据及操作负责；由此产生的违规或其他后果由用户承担。
-
-演示数据库包含以下账号：
+本地启动后，打开统一登录页面：<http://localhost:6173/>。本地演示数据库使用以下账号：
 
 | 用户名 | 默认密码 | 角色 |
 | --- | --- | --- |
@@ -197,7 +206,7 @@ Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Li
 | `pdd-agent-a` | `oKfnIxDr5DgGXKgNYqA` | 拼多多客服甲 |
 | `pdd-agent-b` | `JR_eVGiHu1nAJJrquaI` | 拼多多客服乙 |
 
-以上是演示环境账号。公开部署前请更换或禁用演示账号与默认密钥。
+以上为本地演示账号。公开部署前请更换或禁用这些账号与默认密钥。
 
 登录运营账号后，进入“知识库 → 文档管理”，点击“同步已发布知识”，将 MySQL 中已发布的知识切片恢复到 OpenSearch。同步不会为缺少向量的切片重新生成 Embedding。
 
@@ -223,7 +232,7 @@ Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Li
 
 ![知识库同步操作](assets/readme/knowledge-sync.png)
 
-## 3. 问题与讨论
+## 4. 问题与讨论
 
 - 使用过程中遇到问题或发现缺陷，请在仓库提交 [Issue](https://gitee.com/usefullc/agent-serve/issues)。描述问题时请附上操作步骤、错误日志和运行环境；请勿上传密码、API Key 等敏感信息。
 - 也可以扫码联系作者：

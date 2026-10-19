@@ -112,6 +112,14 @@ prepare_opensearch_user() {
       fi
     done
 
+    # OpenSearch may need to upgrade the keystore during startup. It creates
+    # opensearch.keystore.tmp beside the keystore, so the service group needs
+    # write access to the config directory itself (not to all config files).
+    if [[ -d "$opensearch_home/config" ]]; then
+      chgrp "$service_group" "$opensearch_home/config"
+      chmod g+rwX "$opensearch_home/config"
+    fi
+
     # OpenSearch writes persistent index data and runtime logs to these directories.
     install -d -o "$service_user" -g "$service_group" \
       "$opensearch_home/data" "$opensearch_home/logs"

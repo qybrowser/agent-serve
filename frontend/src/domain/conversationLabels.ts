@@ -7,6 +7,6 @@ export const conversationStatusLabels: Record<string, string> = {
 
 export const messageSenderLabels: Record<string, string> = {
   CUSTOMER: "客户",
-  AI: "智能客服",
+  AI: "小智",
   AGENT: "客服",
 };

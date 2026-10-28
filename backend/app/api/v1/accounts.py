@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -14,6 +14,15 @@ class AccountInput(BaseModel):
     platform_code: str
     name: str = Field(min_length=1, max_length=128)
     external_account_id: str | None = Field(default=None, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_external_id(self):
+        self.platform_code = self.platform_code.strip().upper()
+        self.name = self.name.strip()
+        self.external_account_id = self.external_account_id.strip() if self.external_account_id else None
+        if self.platform_code == "XIANYU" and not self.external_account_id:
+            raise ValueError("闲鱼账号必须填写卖家账号 ID")
+        return self
 
 
 
@@ -42,6 +51,10 @@ def create_account(body: AccountInput, user: User = Depends(role_required('ADMIN
     if db.scalar(select(ChannelAccount.id).where(ChannelAccount.platform_code == body.platform_code,
                                                   ChannelAccount.name == body.name.strip())):
         raise HTTPException(409, '平台下已存在同名账号')
+    if body.external_account_id and db.scalar(select(ChannelAccount.id).where(
+            ChannelAccount.platform_code == body.platform_code,
+            ChannelAccount.external_account_id == body.external_account_id)):
+        raise HTTPException(409, '该平台账号 ID 已绑定，请检查现有接入账号')
     row = ChannelAccount(platform_code=body.platform_code, name=body.name.strip(),
                          external_account_id=body.external_account_id, category=category,
                          commerce_enabled=commerce)

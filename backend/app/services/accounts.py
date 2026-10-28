@@ -6,6 +6,7 @@ from app.models import ChannelAccount, StaffAccountAccess, ExternalCustomerIdent
 PLATFORMS = {
     'SELF': ('自营', 'SELF', True),
     'PINDUODUO': ('拼多多', 'ECOMMERCE', True),
+    'XIANYU': ('闲鱼', 'ECOMMERCE', True),
     'DOUDIAN': ('抖店', 'ECOMMERCE', True),
     'TIKTOK_SHOP': ('TikTok Shop', 'ECOMMERCE', True),
     'SHOPEE': ('Shopee', 'ECOMMERCE', True),

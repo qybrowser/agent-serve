@@ -6,7 +6,7 @@ import { api } from '../../api';
 import type { AdminProps } from '../../domain/roles';
 const props = defineProps<AdminProps>();
 const emit = defineEmits<{ error: [unknown]; accountsChanged: [] }>();
-type Account = { id: number; platform_code: string; platform_name: string; name: string; category: string; commerce_enabled: boolean; active: boolean };
+type Account = { id: number; platform_code: string; platform_name: string; name: string; external_account_id: string | null; category: string; commerce_enabled: boolean; active: boolean };
 type Platform = { code: string; name: string; category: string; commerce_enabled: boolean };
 const rows = ref<Account[]>([]), platforms = ref<Platform[]>([]), loading = ref(false), saving = ref(false);
 const staff = ref<{ id: number; display_name: string; username: string; role: string }[]>([]);
@@ -58,13 +58,14 @@ onMounted(load);
         <el-option v-for="platform in platforms" :key="platform.code" :label="platform.name" :value="platform.code" />
       </el-select>
       <el-input v-model="form.name" placeholder="账号名称，例如拼多多主店" style="width:230px" />
-      <el-input v-model="form.external_account_id" placeholder="平台账号 ID（可选）" style="width:220px" />
+      <el-input v-model="form.external_account_id" :placeholder="form.platform_code === 'XIANYU' ? '闲鱼卖家账号 ID（必填）' : '平台账号 ID（可选）'" style="width:220px" />
       <el-button type="primary" :loading="saving" @click="save">新增账号</el-button>
     </div>
     <el-table :data="rows" border stripe>
       <el-table-column prop="id" label="ID" width="75" />
       <el-table-column prop="platform_name" label="平台" width="150" />
       <el-table-column prop="name" label="账号名称" min-width="220" />
+      <el-table-column prop="external_account_id" label="平台账号 ID" min-width="180"><template #default="{ row }">{{ row.external_account_id || "—" }}</template></el-table-column>
       <el-table-column label="类别" width="120"><template #default="{ row }">{{ row.category }}</template></el-table-column>
       <el-table-column label="电商数据" width="120"><template #default="{ row }">{{ row.commerce_enabled ? '可用' : '不适用' }}</template></el-table-column>
       <el-table-column label="状态" width="100"><template #default="{ row }">{{ row.active ? '启用' : '停用' }}</template></el-table-column>

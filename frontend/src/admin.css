@@ -178,16 +178,39 @@
 .admin-chat .messages {
   min-height: 0;
 }
+.admin-chat .message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+.admin-chat .message-row.from-customer { justify-content: flex-start; }
+.admin-chat .message-row.from-self { justify-content: flex-start; flex-direction: row-reverse; }
+.admin-chat .message-avatar {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.admin-chat .message-avatar.fallback {
+  display: grid;
+  place-items: center;
+  background: #e8f0ff;
+  color: #3678dd;
+  font-weight: 600;
+}
+.admin-chat .message-row .bubble { align-self: auto; margin: 0; }
 .admin-chat .bubble.customer {
-  align-self: flex-end;
+  align-self: auto;
   background: #deedff;
 }
 .admin-chat .bubble.ai {
-  align-self: flex-start;
+  align-self: auto;
   background: #f2f5f9;
 }
 .admin-chat .bubble.agent {
-  align-self: flex-start;
+  align-self: auto;
   background: #e8f7ef;
 }
 .admin-chat aside {
@@ -387,3 +410,12 @@
     margin-top: 16px;
   }
 }
+
+
+.admin-chat .conversation { display: flex; align-items: center; gap: 10px; text-align: left; }
+.admin-chat .conversation-copy { display: grid; gap: 4px; min-width: 0; }
+.admin-chat .conversation-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-chat .customer-avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; object-fit: cover; }
+.admin-chat .customer-avatar.fallback { display: grid; place-items: center; background: #e8f0ff; color: #3678dd; font-weight: 600; }
+.admin-chat .thread-customer { display: flex; align-items: center; gap: 12px; }
+.admin-chat .thread-customer h2 { margin: 0 0 5px; }

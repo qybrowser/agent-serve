@@ -26,7 +26,8 @@ New-Item -ItemType Directory -Path $runtimeDir, $logDir -Force | Out-Null
 function Test-Port([int]$Port) {
     $client = [System.Net.Sockets.TcpClient]::new()
     try {
-        $client.Connect('127.0.0.1', $Port)
+        $bindHost = if ($Service -eq 'opensearch') { '127.0.0.1' } else { '0.0.0.0' }
+        $client.Connect($bindHost, $Port)
         return $true
     } catch [System.Net.Sockets.SocketException] {
         return $false
@@ -107,11 +108,11 @@ switch ($Action) {
                 if (-not (Test-Path -LiteralPath $pythonPath -PathType Leaf)) {
                     throw "Python environment not found: $pythonPath. Run the Python setup script first."
                 }
-                $null = Start-TrackedProcess -Executable $pythonPath -Arguments @('-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8001') -WorkingDirectory $backendPath
+                $null = Start-TrackedProcess -Executable $pythonPath -Arguments @('-m', 'uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8001') -WorkingDirectory $backendPath
             }
             frontend {
                 if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'npm.cmd was not found on PATH.' }
-                $null = Start-TrackedProcess -Executable $env:ComSpec -Arguments @('/d', '/c', 'npm.cmd run dev -- --host 127.0.0.1 --port 6173 --strictPort') -WorkingDirectory $frontendPath
+                $null = Start-TrackedProcess -Executable $env:ComSpec -Arguments @('/d', '/c', 'npm.cmd run dev -- --host 0.0.0.1 --port 6173 --strictPort') -WorkingDirectory $frontendPath
             }
             opensearch {
                 $oldJavaHome = $env:OPENSEARCH_JAVA_HOME

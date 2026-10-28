@@ -44,6 +44,7 @@ export type UnifiedUser = {
   username: string;
   role: string;
   display_name: string;
+  avatar_url?: string | null;
   email?: string | null;
   active: boolean;
   created_at: string;

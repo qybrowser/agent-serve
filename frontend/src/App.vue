@@ -12,7 +12,7 @@ import {
 import AdminLayout from "./layouts/AdminLayout.vue";
 import { roleRows } from "./domain/roles";
 import { formatLocalDateTime } from "./domain/datetime";
-import { conversationStatusLabels, messageSenderLabels } from "./domain/conversationLabels";
+import { conversationStatusLabels } from "./domain/conversationLabels";
 import "./admin.css";
 import "./login.css";
 import { withBrowserIdentity } from "./browserIdentity";
@@ -39,6 +39,7 @@ type UnifiedUser = {
   username: string;
   role: string;
   display_name: string;
+  avatar_url?: string | null;
   email?: string | null;
   active: boolean;
 };
@@ -635,7 +636,7 @@ onUnmounted(() => {
           >运营后台</el-button
         >
         <div class="profile-area">
-          <span class="profile-avatar" aria-hidden="true">{{ profileInitial }}</span>
+          <img v-if="currentUser?.avatar_url" class="profile-avatar" :src="currentUser.avatar_url" alt="用户头像" /><span v-else class="profile-avatar" aria-hidden="true">{{ profileInitial }}</span>
           <el-dropdown class="profile-dropdown" trigger="click" @command="accountCommand">
             <button class="profile-trigger" type="button">
               <span class="profile-copy"><strong>{{ currentUser?.display_name || currentUser?.username }}</strong><span class="profile-role">· {{ currentRoleName }}</span></span>
@@ -755,11 +756,15 @@ onUnmounted(() => {
             <article
               v-for="message in messages"
               :key="message.id"
-              class="bubble"
+              class="bubble-row"
               :class="message.sender_type.toLowerCase()"
             >
+              <img v-if="message.sender_type === 'CUSTOMER' && (current?.customer_avatar_url || currentUser?.avatar_url)" class="chat-avatar" :src="current?.customer_avatar_url || currentUser?.avatar_url || ''" alt="用户头像" />
+              <img v-else-if="message.sender_type === 'AGENT' && current?.current_agent_avatar_url" class="chat-avatar" :src="current.current_agent_avatar_url" alt="客服头像" />
+              <span v-else class="chat-avatar fallback">{{ message.sender_type === 'CUSTOMER' ? (current?.customer_name || currentUser?.display_name || currentUser?.username || '客').slice(0, 1) : message.sender_type === 'AI' ? '智' : (current?.current_agent_name || '客').slice(0, 1) }}</span>
+              <div class="bubble" :class="message.sender_type.toLowerCase()">
               <small
-                >{{ messageSenderLabels[message.sender_type] || message.sender_type }} · {{ formatLocalDateTime(message.created_at) }}</small
+                >{{ message.sender_type === 'CUSTOMER' ? (current?.customer_name || currentUser?.display_name || currentUser?.username || '客户') : message.sender_type === 'AI' ? '小智' : (current?.current_agent_name || '客服') }} · {{ formatLocalDateTime(message.created_at) }}</small
               >
               <p>{{ message.content }}</p>
               <details v-if="message.citations?.length">
@@ -785,6 +790,7 @@ onUnmounted(() => {
                 ><el-button text size="small" @click="feedback(message.id, -1)"
                   >👎</el-button
                 >
+              </div>
               </div>
             </article>
             <div v-if="mode === 'customer' && aiTyping" class="typing-indicator" role="status" aria-live="polite">
@@ -863,6 +869,12 @@ onUnmounted(() => {
 </template>
 <style scoped>
 .typing-indicator { align-self: flex-start; padding: 12px 16px; border-radius: 12px; background: #f2f5f9; color: #5e7187; font-size: 14px; }
+.bubble-row { display:flex; align-items:flex-end; gap:10px; width:100%; }
+.bubble-row.customer { justify-content:flex-start; flex-direction:row-reverse; }
+.bubble-row.ai,.bubble-row.agent { justify-content:flex-start; }
+.bubble-row .bubble { margin:0; }
+.chat-avatar { width:38px; height:38px; flex:none; border-radius:50%; object-fit:cover; }
+.chat-avatar.fallback { display:grid; place-items:center; background:#e8f0ff; color:#3678dd; font-weight:600; }
 .typing-dots { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
 .typing-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: typing-pulse 1.2s infinite ease-in-out; }
 .typing-dots i:nth-child(2) { animation-delay: .2s; }

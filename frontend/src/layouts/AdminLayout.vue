@@ -68,6 +68,7 @@ watch(page, (value) => localStorage.setItem("adminPage", value));
 const pages = {
   users: defineAsyncComponent(() => import("../views/admin/UsersPage.vue")),
   accounts: defineAsyncComponent(() => import("../views/admin/AccountsPage.vue")),
+  "api-keys": defineAsyncComponent(() => import("../views/admin/APIKeysPage.vue")),
   dashboard: defineAsyncComponent(
     () => import("../views/admin/DashboardPage.vue"),
   ),

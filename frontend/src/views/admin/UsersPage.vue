@@ -76,6 +76,7 @@ const visible = ref(false),
 const form = reactive({
   username: "",
   display_name: "",
+  avatar_url: "",
   user_type: "B",
   role: "CUSTOMER_SERVICE",
   password: "",
@@ -108,6 +109,7 @@ function open(row?: UnifiedUser) {
       : {
           username: "",
           display_name: "",
+          avatar_url: "",
           user_type: "B",
           role: "CUSTOMER_SERVICE",
           password: "",
@@ -131,6 +133,7 @@ async function save() {
         "PATCH",
         {
           display_name: form.display_name,
+          avatar_url: form.avatar_url,
           active: form.active,
           ...(editing.value.kind === "STAFF" ? { role: form.role } : {}),
           ...(form.password ? { password: form.password } : {}),
@@ -144,6 +147,7 @@ async function save() {
         {
           username: form.username.trim(),
           display_name: form.display_name,
+          avatar_url: form.avatar_url.trim() || null,
           user_type: form.user_type,
           role: form.role,
           password: form.password,
@@ -231,6 +235,7 @@ defineExpose({ refresh: load });
       empty-text="暂无符合条件的用户"
     >
       <el-table-column prop="id" label="ID" width="75" />
+      <el-table-column label="头像" width="88"><template #default="{ row }"><el-avatar :size="34" :src="row.avatar_url || undefined">{{ (row.display_name || row.username || '用').slice(0, 1) }}</el-avatar></template></el-table-column>
       <el-table-column
         prop="username"
         label="用户名"
@@ -305,6 +310,7 @@ defineExpose({ refresh: load });
       <el-form-item label="姓名" prop="display_name"
         ><el-input v-model="form.display_name" maxlength="128"
       /></el-form-item>
+      <el-form-item label="头像地址" prop="avatar_url"><el-input v-model="form.avatar_url" maxlength="1024" placeholder="https://…（留空使用默认头像）" /></el-form-item>
       <el-form-item label="用户类型"
         ><el-radio-group
           v-model="form.user_type"

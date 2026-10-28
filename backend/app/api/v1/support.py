@@ -1,13 +1,15 @@
+import asyncio
 from fastapi import APIRouter
 from fastapi import Depends, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models import User, Conversation, Message, AuditLog, QuestionTrace, ChannelAccount, utcnow
+from app.models import User, Conversation, Message, AuditLog, QuestionTrace, ChannelAccount, ExternalCustomerIdentity, utcnow
 from app.core.security import role_required
 from app.services.conversations import message_view, conversation_view, checked_conversation
 from app.services.accounts import require_account, visible_account_ids, account_view
 from app.schemas.conversation import MessageRequest
+from app.api.v1.socketio_server import publish_human_reply
 
 router = APIRouter(tags=["support"])
 
@@ -19,8 +21,12 @@ def agent_conversations(status: str | None = None, user: User = Depends(role_req
     if status:
         q = q.where(Conversation.status == status)
     rows = db.scalars(q.order_by(Conversation.last_message_at.desc()).limit(100)).all()
-    return [conversation_view(c) | {'account_name': db.get(ChannelAccount, c.account_id).name,
-            'platform_code': db.get(ChannelAccount, c.account_id).platform_code} for c in rows]
+    return [conversation_view(c) | {'customer_name': (db.get(User, c.user_id).display_name or db.get(User, c.user_id).username) if db.get(User, c.user_id) else '',
+            'customer_avatar_url': (db.get(User, c.user_id).avatar_url or '') if db.get(User, c.user_id) else '',
+            'account_name': db.get(ChannelAccount, c.account_id).name,
+            'platform_code': db.get(ChannelAccount, c.account_id).platform_code,
+            'current_agent_name': (db.get(User, c.current_agent_id).display_name or db.get(User, c.current_agent_id).username) if c.current_agent_id and db.get(User, c.current_agent_id) else '',
+            'current_agent_avatar_url': (db.get(User, c.current_agent_id).avatar_url or '') if c.current_agent_id and db.get(User, c.current_agent_id) else ''} for c in rows]
 
 
 @router.get("/api/agent/conversations/{conversation_id}/messages")
@@ -56,7 +62,7 @@ def claim(conversation_id: int, user: User = Depends(role_required("ADMIN", "CUS
 
 
 @router.post("/api/agent/conversations/{conversation_id}/messages")
-def agent_send(conversation_id: int, body: MessageRequest, user: User = Depends(role_required("ADMIN", "CUSTOMER_SERVICE")), db: Session = Depends(get_db)):
+async def agent_send(conversation_id: int, body: MessageRequest, user: User = Depends(role_required("ADMIN", "CUSTOMER_SERVICE")), db: Session = Depends(get_db)):
     c = checked_conversation(db, conversation_id, user.tenant_id)
     require_account(db, c.account_id, user)
     if c.status != "HUMAN_ACTIVE" or c.current_agent_id != user.id:
@@ -66,6 +72,16 @@ def agent_send(conversation_id: int, body: MessageRequest, user: User = Depends(
     db.add(m)
     db.commit()
     db.refresh(m)
+    account = db.get(ChannelAccount, c.account_id)
+    identity = db.scalar(select(ExternalCustomerIdentity).where(
+        ExternalCustomerIdentity.account_id == c.account_id,
+        ExternalCustomerIdentity.user_id == c.user_id))
+    if account and identity and c.external_conversation_id:
+        delivery = {"tenant_id": c.tenant_id, "platform_code": account.platform_code,
+                    "external_account_id": account.external_account_id or "",
+                    "peer_user_id": identity.external_user_id, "cid": c.external_conversation_id,
+                    "conversation_id": c.id, "message_id": m.id, "content": m.content}
+        asyncio.create_task(publish_human_reply(delivery))
     return message_view(m)
 
 
@@ -84,7 +100,7 @@ def close(conversation_id: int, user: User = Depends(role_required("ADMIN", "CUS
 def admin_conversations(account_id: int | None = None,
                         user: User = Depends(role_required('ADMIN', 'KNOWLEDGE_MANAGER', 'VIEWER', 'CUSTOMER_SERVICE')),
                         db: Session = Depends(get_db)):
-    rows = db.execute(select(Conversation, User.display_name, User.username, ChannelAccount.name, ChannelAccount.platform_code)
+    rows = db.execute(select(Conversation, User.display_name, User.username, User.avatar_url, ChannelAccount.name, ChannelAccount.platform_code)
                       .join(User, Conversation.user_id == User.id)
                       .join(ChannelAccount, Conversation.account_id == ChannelAccount.id)
                       .where(Conversation.tenant_id == user.tenant_id,
@@ -92,9 +108,12 @@ def admin_conversations(account_id: int | None = None,
                              *([Conversation.account_id == account_id] if account_id else []))
                       .order_by(Conversation.last_message_at.desc()).limit(200)).all()
     return [conversation_view(c) | {'customer_name': name, 'customer_username': username,
+                                   'customer_avatar_url': avatar_url or '',
                                    'account_name': account_name, 'platform_code': platform,
+                                   'current_agent_name': (db.get(User, c.current_agent_id).display_name or db.get(User, c.current_agent_id).username) if c.current_agent_id and db.get(User, c.current_agent_id) else '',
+                                   'current_agent_avatar_url': (db.get(User, c.current_agent_id).avatar_url or '') if c.current_agent_id and db.get(User, c.current_agent_id) else '',
                                    'can_reply': c.status == 'HUMAN_ACTIVE' and c.current_agent_id == user.id}
-            for c, name, username, account_name, platform in rows]
+            for c, name, username, avatar_url, account_name, platform in rows]
 
 
 @router.get('/api/admin/conversations/{conversation_id}/messages')

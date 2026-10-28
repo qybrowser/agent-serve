@@ -10,7 +10,7 @@ from pathlib import Path
 LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 LOG_FORMAT = (
     "%(asctime)s %(levelname)-8s [pid=%(process)d] %(name)s "
-    "%(pathname)s:%(lineno)d - %(message)s"
+    "%(filename)s:%(lineno)d - %(message)s"
 )
 
 

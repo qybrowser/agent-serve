@@ -19,7 +19,7 @@ router = APIRouter(tags=['统一用户'])
 def user_view(user):
     return {'id':user.id,'kind':user.kind,'user_type':user.user_type,'role':user.role,
             'username':user.username or user.email or str(user.id),'display_name':user.display_name or user.email or '用户',
-            'active':user.active}
+            'avatar_url':user.avatar_url or '', 'active':user.active}
 
 
 

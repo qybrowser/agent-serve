@@ -1,6 +1,8 @@
 export type Message = {
   id: number;
   sender_type: string;
+  sender_name?: string;
+  avatar_url?: string;
   content: string;
   citations: { title: string; document_id: number; version_id: number }[];
   created_at: string;
@@ -13,6 +15,10 @@ export type Conversation = {
   status: string;
   user_id: number;
   current_agent_id: number | null;
+  current_agent_name?: string;
+  current_agent_avatar_url?: string;
+  customer_name?: string;
+  customer_avatar_url?: string;
   handoff_reason: string | null;
 };
 

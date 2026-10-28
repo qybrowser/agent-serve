@@ -16,7 +16,7 @@ def _utc_iso(value):
 def list_users(*, user: User, db: Session):
     rows = db.scalars(select(User).where(User.tenant_id == 1).order_by(User.id)).all()
     return [{"id": row.id, "email": row.email, "role": row.role, "kind": row.kind, "user_type":row.user_type,
-             "display_name": row.display_name,"username": row.username or row.email, "visitor_id": row.visitor_id,
+             "display_name": row.display_name,"username": row.username or row.email, "avatar_url": row.avatar_url or "", "visitor_id": row.visitor_id,
              "active": row.active, "created_at": _utc_iso(row.created_at), "updated_at": _utc_iso(row.updated_at)} for row in rows]
 
 
@@ -39,7 +39,7 @@ def page_users(page: int=1, page_size: int=20, keyword: str='', user_type: str='
                       .offset((page - 1) * page_size).limit(page_size)).all()
     return {"total": total, "page": page, "page_size": page_size, "items": [
         {"id": row.id, "email": row.email, "username": row.username or row.email,
-         "display_name": row.display_name, "user_type": row.user_type, "kind": row.kind,
+         "display_name": row.display_name, "avatar_url": row.avatar_url or "", "user_type": row.user_type, "kind": row.kind,
          "role": row.role, "active": row.active, "created_at": _utc_iso(row.created_at),
          "updated_at": _utc_iso(row.updated_at)} for row in rows]}
 
@@ -55,7 +55,7 @@ def create_user(body: StaffCreateRequest, *, user: User, db: Session):
     if db.scalar(select(User).where(or_(User.username.in_(identifiers), User.email.in_(identifiers)))):
         raise HTTPException(409, "Username or email already exists")
     row = User(tenant_id=user.tenant_id, username=username, email=body.email,
-               display_name=body.display_name.strip(), user_type=body.user_type,
+               display_name=body.display_name.strip(), avatar_url=(body.avatar_url or "").strip() or None, user_type=body.user_type,
                kind="STAFF" if body.user_type == "B" else "CUSTOMER",
                password_hash=hash_password(body.password), role=body.role)
     db.add(row)
@@ -82,6 +82,8 @@ def update_user(user_id: int, body: StaffUpdateRequest, *, user: User, db: Sessi
         row.active = body.active
     if body.display_name is not None:
         row.display_name = body.display_name.strip()
+    if body.avatar_url is not None:
+        row.avatar_url = body.avatar_url.strip() or None
     if body.password is not None:
         if row.kind == 'GUEST':
             raise HTTPException(422,'游客使用浏览器凭证，不能设置账号密码')

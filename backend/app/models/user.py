@@ -20,6 +20,7 @@ class User(Base):
     user_type: Mapped[str] = mapped_column(String(1), default="B", index=True)
     username: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
     display_name: Mapped[str] = mapped_column(String(128), default="")
+    avatar_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     visitor_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     visitor_secret_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     browser_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)

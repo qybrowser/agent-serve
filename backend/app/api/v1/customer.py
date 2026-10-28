@@ -60,7 +60,10 @@ def customer_conversations(customer: User = Depends(customer_required), db: Sess
                                                    Conversation.tenant_id == customer.tenant_id,
                                                    Conversation.account_id.in_(customer_account_ids(db, customer)))
                       .order_by(Conversation.id.desc()).limit(50)).all()
-    return [conversation_view(c) for c in rows]
+    return [conversation_view(c) | {
+        'current_agent_name': (db.get(User, c.current_agent_id).display_name or db.get(User, c.current_agent_id).username) if c.current_agent_id and db.get(User, c.current_agent_id) else '',
+        'current_agent_avatar_url': (db.get(User, c.current_agent_id).avatar_url or '') if c.current_agent_id and db.get(User, c.current_agent_id) else ''
+    } for c in rows]
 
 
 @router.get("/api/customer/conversations/{conversation_id}/messages")

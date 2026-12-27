@@ -235,6 +235,7 @@ Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Li
 ## 4. 问题与讨论
 
 - 使用过程中遇到问题或发现缺陷，请在仓库提交 [Issue](https://gitee.com/usefullc/agent-serve/issues)。描述问题时请附上操作步骤、错误日志和运行环境；请勿上传密码、API Key 等敏感信息。
+- GitHub 仓库：[qybrowser/agent-serve](https://github.com/qybrowser/agent-serve)，内容与本仓库同步。
 - 也可以扫码联系作者：
 
 <img src="assets/readme/wechat.jpg" alt="作者微信二维码" width="180">

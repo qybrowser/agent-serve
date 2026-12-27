@@ -96,7 +96,8 @@ Copy-Item scripts\opensearch.yml D:\soft\opensearch-3.8.0\config\opensearch.yml 
 ### 下载源码
 
 ```bash
-git clone https://gitee.com/usefullc/agent-serve.git
+git clone https://github.com/qybrowser/agent-serve.git
+# 国内网络可改用 Gitee：git clone https://gitee.com/usefullc/agent-serve.git
 cd agent-serve
 ```
 
@@ -249,8 +250,8 @@ Key 保存在服务端数据库，页面只显示末 4 位。更换 Embedding �
 
 ## 4. 问题与讨论
 
-- 使用过程中遇到问题或发现缺陷，请在仓库提交 [Issue](https://gitee.com/usefullc/agent-serve/issues)。描述问题时请附上操作步骤、错误日志和运行环境；请勿上传密码、API Key 等敏感信息。
-- GitHub 仓库：[qybrowser/agent-serve](https://github.com/qybrowser/agent-serve)，内容与本仓库同步。
+- 使用过程中遇到问题或发现缺陷，请在仓库提交 [Issue](https://github.com/qybrowser/agent-serve/issues)。描述问题时请附上操作步骤、错误日志和运行环境；请勿上传密码、API Key 等敏感信息。
+- 国内镜像：[Gitee](https://gitee.com/usefullc/agent-serve)，内容与本仓库同步。
 - 也可以扫码联系作者：
 
 <img src="assets/readme/wechat.jpg" alt="作者微信二维码" width="180">

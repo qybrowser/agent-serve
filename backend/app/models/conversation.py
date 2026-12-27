@@ -14,6 +14,8 @@ class Conversation(Base):
     status: Mapped[str] = mapped_column(String(20), default="AI_ACTIVE")
     current_agent_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
     handoff_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Platform item the buyer opened the chat from (an EshopProduct.sku of the same account).
+    product_sku: Mapped[str | None] = mapped_column(String(128), nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_message_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

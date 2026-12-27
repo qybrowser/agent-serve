@@ -7,6 +7,7 @@ from app.config.settings import settings
 from app.services.tracing import step, safe_url
 from app.services.mock_commerce import MockBusinessError, run_mock_tool
 from app.providers.ai import ProviderError
+from app.services.sync_policy import BLOCKED_CODE, ORDER_WRITE_TOOLS, is_synced_shop
 
 
 READ_TOOLS = {"search_products": "products", "list_orders": "orders", "get_order": "orders/{order_id}", "get_shipping": "orders/{order_id}/shipping",
@@ -26,6 +27,12 @@ def business_tool(db: Session, trace_id: str, conversation_id: int, user_id: int
     if name not in ("list_orders", "search_products") and (not order_id or len(order_id) > 128 or not all(c.isalnum() or c in "-_" for c in order_id)):
         raise HTTPException(400, "Invalid identifier")
     s = settings()
+    from app.models import ChannelAccount, Conversation
+    convo = db.get(Conversation, conversation_id)
+    # Orders of shops synced from a real platform are read-only here (see sync_policy).
+    synced = bool(convo) and is_synced_shop(db.get(ChannelAccount, convo.account_id))
+    if synced and name in ORDER_WRITE_TOOLS:
+        raise ProviderError(BLOCKED_CODE, code=BLOCKED_CODE)
     if s.business_mode == "http" and not s.business_api_url:
         raise ProviderError("Business API not configured")
     node_context = step('business.tool', name, 'mysql' if s.business_mode == 'mock' else 'http_api',
@@ -77,6 +84,11 @@ def business_tool(db: Session, trace_id: str, conversation_id: int, user_id: int
             raise ProviderError("Unknown business mode")
         if result.get("success") is not True:
             raise ProviderError(result.get("code", "Business API rejected request"))
+        if synced and name == "get_order":
+            result["data"] = {**result.get("data", {}), "cancellable": False, "requires_human_approval": True}
+        if synced and name == "get_refund_eligibility":
+            result["data"] = {**result.get("data", {}), "eligible": False, "refundable_amount": None,
+                              "requires_human_approval": True}
         node.output(result)
         return result
     except MockBusinessError as exc:

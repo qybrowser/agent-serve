@@ -16,6 +16,10 @@ def startup():
             table_name = engine.dialect.identifier_preparer.quote("user")
             column_name = engine.dialect.identifier_preparer.quote("avatar_url")
             connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} VARCHAR(1024) NULL"))
+    if inspect(engine).has_table("conversation") and "product_sku" not in {
+            column["name"] for column in inspect(engine).get_columns("conversation")}:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE conversation ADD COLUMN product_sku VARCHAR(128) NULL"))
     IntegrationAPIKey.__table__.create(engine, checkfirst=True)
     with SessionLocal() as db:
         if not db.get(Tenant, 1):

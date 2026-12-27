@@ -9,6 +9,8 @@ from app.providers.routing import classify
 from app.schemas.routing import RoutingDecision
 
 AMBIGUOUS_ORDER_WORDS = ("有个订单", "一个订单", "某个订单", "这两个订单", "两笔订单", "多个订单", "几个订单")
+GREETINGS = {"你好", "您好", "谢谢", "hi", "hello", "在吗", "在么", "在嘛", "在不在", "在不",
+             "有人吗", "有人在吗", "老板在吗", "亲在吗", "你好在吗", "您好在吗", "你好呀", "您好呀"}
 LATEST_ORDER_CUES = ("刚下单", "刚刚下单", "刚才下单", "刚买", "刚刚买", "最近下单", "最新订单", "最近订单")
 
 
@@ -108,7 +110,8 @@ def local_decision(text: str) -> RoutingDecision:
     oid, sku, action = order_id_from(text), product_id_from(text), requested_action(text)
     if t in ("人工", "真人", "转人工", "转人工客服", "找人工客服", "客服接管") or t.startswith("请转人工"):
         return RoutingDecision(route="human", intent="human")
-    if t in ("你好", "您好", "谢谢", "hi", "hello"):
+    # Whole-message greetings only (punctuation ignored); "在吗，这个多少钱" still routes by content.
+    if re.sub(r"[？?！!。，,~～.\s]", "", t) in GREETINGS:
         return RoutingDecision(route="chitchat", intent="chitchat")
     if merchant_address_query(text):
         return RoutingDecision(route="knowledge", intent="knowledge", knowledge_query=text)
@@ -131,7 +134,7 @@ def local_decision(text: str) -> RoutingDecision:
     purchase = purchase_query_from(text)
     if purchase is not None:
         if not purchase:
-            return RoutingDecision(route="clarify", intent="clarify", question="您想买哪件商品？请提供商品名称或型号。")
+            return RoutingDecision(route="clarify", intent="clarify", question="您想买哪件商品呢？发一下商品名称或型号就行。")
         field = "inventory" if any(w in t for w in ("库存", "有货")) else "price" if any(w in t for w in ("多少钱", "价格", "售价")) else "info"
         return RoutingDecision(route="business", intent="product_query", product_sku=sku,
                                product_query=None if sku else purchase, product_field=field)
@@ -205,6 +208,13 @@ def context_for(db, conversation, text):
                 if isinstance(p, dict) and p.get("sku")] if tools else []
     if not products and state["active_product_sku"]:
         products = [{"sku": state["active_product_sku"]}]
+    if not products and getattr(conversation, "product_sku", None):
+        # The buyer opened this chat from a synced item: "这个" means that item until another is named.
+        from app.models import EshopProduct
+        item = db.scalar(select(EshopProduct).where(EshopProduct.account_id == conversation.account_id,
+                                                  EshopProduct.sku == conversation.product_sku))
+        if item:
+            products = [{"sku": item.sku[:128], "name": item.name[:80]}]
     budget = max(400, min(getattr(settings(), "routing_context_characters", 1600), 4000))
     context = {"question": text, "history": [], "entity_state": state,
                "confirmed_products": products}
@@ -298,17 +308,17 @@ def route_question(db, conversation, customer, text, model, prompt_config=None):
         source += ":dynamic_fact_guard"
     if decision.intent == "business_action":
         if not action_is_authorized(text, context["history"], decision.action):
-            decision = RoutingDecision(route="clarify", intent="clarify", question="您是想了解售后规则，还是需要办理取消订单或申请退款？")
+            decision = RoutingDecision(route="clarify", intent="clarify", question="您是想了解售后规则，还是要取消订单或申请退款呢？")
     if len(order_ids_from(text)) > 1:
         decision = RoutingDecision(route="clarify", intent="clarify",
-                                   question="您提到了多笔订单，请回复要查询或处理的一个订单号。")
+                                   question="您提到了多笔订单，麻烦回复一个要处理的订单号哦。")
     if decision.intent == "product_query" and not decision.product_sku and not decision.product_query:
         products = context["confirmed_products"]
         if len(products) == 1:
             decision.product_sku = products[0]["sku"]
             mark(used_context=True)
         elif not products:
-            decision = RoutingDecision(route="clarify", intent="clarify", question="您想了解哪件商品？请提供商品名称、型号或 SKU。")
+            decision = RoutingDecision(route="clarify", intent="clarify", question="您想了解哪件商品呢？发一下商品名称或型号就行。")
     event('local.route_validate', '后端校验与最终路由', input={'proposed': proposed, 'question': text,
           'confirmed_products': context['confirmed_products'], 'history': context['history'],
           'entity_state': state},

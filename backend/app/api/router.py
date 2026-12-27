@@ -7,6 +7,7 @@ from app.api.v1 import customer
 from app.api.v1 import support
 from app.api.v1 import knowledge
 from app.api.v1 import integrations
+from app.api.v1 import integration_sync
 from app.api.v1 import analytics
 from app.api.v1 import users
 from app.api.v1 import configuration
@@ -23,6 +24,7 @@ router.include_router(customer.router)
 router.include_router(support.router)
 router.include_router(knowledge.router)
 router.include_router(integrations.router)
+router.include_router(integration_sync.router)
 router.include_router(analytics.router)
 router.include_router(users.router)
 router.include_router(configuration.router)

@@ -19,3 +19,6 @@ backend/logs/
 /todo_list.png
 /TODO_README.md
 /backend/scripts/
+
+/backend/.env
+/primary_readme.md

@@ -40,6 +40,8 @@ class GoofishMessageInput(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     customer_name: str = Field(default="", max_length=128)
     avatar_url: str = Field(default="", max_length=1024)
+    # The item the chat was opened from; only used when it is a synced product of this shop.
+    item_id: str = Field(default="", max_length=128)
 
 
 def _key_view(row: IntegrationAPIKey) -> dict:
@@ -156,7 +158,8 @@ def receive_goofish_message(body: GoofishMessageInput,
             raise HTTPException(409, "Mapped customer identity is unavailable")
     else:
         external_hash = hashlib.sha256(f"{account.id}:{peer_user_id}".encode("utf-8")).hexdigest()[:36]
-        username = f"xianyu-{account.id}-{external_hash}"
+        prefix = {"XIANYU": "xianyu", "PINDUODUO": "pdd", "TAOBAO": "taobao"}.get(platform_code, "im")
+        username = f"{prefix}-{account.id}-{external_hash}"
         customer = db.scalar(select(User).where(User.username == username))
         if not customer:
             customer = User(tenant_id=owner.tenant_id, kind="CUSTOMER", user_type="C", role="CUSTOMER",
@@ -223,6 +226,10 @@ def receive_goofish_message(body: GoofishMessageInput,
         db.add(conversation)
         db.flush()
 
+    item_id = body.item_id.strip()
+    if item_id and db.scalar(select(EshopProduct.id).where(
+            EshopProduct.account_id == account.id, EshopProduct.sku == item_id)):
+        conversation.product_sku = item_id
     incoming = Message(conversation_id=conversation.id, sender_type="CUSTOMER", content=content,
                        external_message_id=message_id)
     conversation.last_message_at = datetime.now(timezone.utc)

@@ -1,3 +1,4 @@
+from app.services.sync_policy import guard_order_write
 from app.schemas.eshop import CustomerInput, ProductInput, ProductUpdate, InventoryInput, Receiver, OrderInput, PayInput, ShipInput, LogisticsInput, RefundInput, RefundAction
 from decimal import Decimal
 import re
@@ -179,6 +180,7 @@ def payment(order_id: int, body: PayInput, account_id: int = Depends(commerce_ac
 
 @router.post('/orders/{order_id}/cancel')
 def cancellation(order_id: int, account_id: int = Depends(commerce_account), user: User = Depends(write_access), db: Session = Depends(get_db)):
+    guard_order_write(db, account_id)
     def apply(actor):
         row = scoped(db, EshopOrder, user, order_id, account_id)
         eshop.cancel(db, row, actor)
@@ -198,11 +200,13 @@ def logistics(order_id: int, body: LogisticsInput, account_id: int = Depends(com
 
 @router.post('/orders/{order_id}/refund')
 def request_refund(order_id: int, body: RefundInput, account_id: int = Depends(commerce_account), user: User = Depends(write_access), db: Session = Depends(get_db)):
+    guard_order_write(db, account_id)
     return mutate(db, user, lambda actor: eshop.request_refund(db, scoped(db, EshopOrder, user, order_id, account_id), body.reason, actor))
 
 
 @router.post('/refunds/{refund_id}/process')
 def refund_action(refund_id: int, body: RefundAction, account_id: int = Depends(commerce_account), user: User = Depends(write_access), db: Session = Depends(get_db)):
+    guard_order_write(db, account_id)
     refund = db.get(EshopRefund, refund_id)
     if not refund:
         raise HTTPException(404, '退款单不存在')

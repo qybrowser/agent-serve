@@ -1,3 +1,4 @@
+import re
 import time
 import uuid
 from typing import Callable
@@ -12,8 +13,68 @@ from app.providers.business import business_tool
 from app.providers.ai import ProviderError, chat
 from app.services.knowledge import retrieve
 from app.services.runtime_config import active_config_row, active_prompt_values
-from app.services.routing import intent_for, route_question, order_id_from, product_id_from, latest_order_query
-from app.services.business_reply import product_reply, facts_reply, refund_reply, safe_facts, STATUS_LABELS
+from app.services.routing import intent_for, route_question, order_id_from, product_id_from, latest_order_query, purchase_query_from
+from app.services.business_reply import product_reply, facts_reply, refund_reply, safe_facts, STATUS_LABELS, money, yuan
+
+
+GREETING = "您好，在的～商品、订单、物流、售后的问题都可以直接问我。"
+SHIPPING_CUE = re.compile(r"发货|发出|寄出|快递|包邮|邮费|运费|几天到|多久到|什么时候到|哪天到")
+PRESENCE = re.compile(r"在吗|在么|在嘛|在不在|有人吗|你好|您好|^hi$|^hello$", re.I)
+BARGAIN = re.compile(r"便宜|优惠(?!券)|打折|折扣|打个折|少点|少一点|少些|讲价|砍价|议价|最低|再低|让点|抹零")
+OVERVIEW = re.compile(r"商品信息|查询商品|查看商品")
+PRODUCT_ANSWER = ("买家正在咨询这件商品：{name}。业务系统事实（实时）：{facts}。"
+                  "只回答买家这一句问到的点，用一两句口语化的短句，像真人客服；不要复述商品标题，不要开场客套，"
+                  "不要列出买家没问的信息。买家说法有误时直接给出正确信息（例如问“是304吗”而知识写316，就答“是316不锈钢的”）。"
+                  "价格、库存只能用业务系统事实。知识片段和业务事实都没有的信息，只回复【知识不足】。")
+
+
+def _greeting(conversation: Conversation, text: str, call) -> str:
+    """"在吗" in a chat opened from a synced item (e.g. Xianyu) answers about that item."""
+    sku = getattr(conversation, "product_sku", None)
+    if not sku or not PRESENCE.search(text.strip()):
+        return GREETING
+    try:
+        data = call("get_product", sku).get("data", {})
+    except ProviderError:
+        return GREETING
+    name = str(data.get("name") or "").strip()[:60]
+    if not name:
+        return GREETING
+    if data.get("status") == "ON_SALE" and int(data.get("inventory") or 0) > 0:
+        return f"您好，在的～这款还在卖，{yuan(data.get('price'))}，有什么想了解的直接问我就行。"
+    return "您好，在的～这款目前已下架或暂时没货，有其他需要可以直接问我。"
+
+
+def _bargain(text: str, decision, context: dict, call) -> str | None:
+    """"能便宜点吗" about a known item: answer it honestly, promise nothing, offer the owner."""
+    if not BARGAIN.search(text) or decision.order_id or order_id_from(text):
+        return None
+    products = context.get("confirmed_products") or []
+    sku = decision.product_sku or (products[0]["sku"] if len(products) == 1 else None)
+    if not sku:
+        return None
+    data = call("get_product", sku).get("data", {})
+    if data.get("price") is None:
+        return None
+    event('local.template', '议价回复模板', input={'sku': sku, 'price': data.get('price')}, output={'promise': None})
+    return (f"这款现在{yuan(data['price'])}，价格我这边没法直接改哦。想再优惠一点的话回复“人工”，"
+            "我请店主看看能不能给您让一点。")
+
+
+def _presale_shipping(db: Session, conversation: Conversation, text: str, decision, context: dict, call):
+    """"今天能发货吗" before buying: the shop has no shipping facts here, so a person answers it."""
+    products = context.get("confirmed_products") or []
+    if decision.order_id or len(products) != 1 or not SHIPPING_CUE.search(text) or order_id_from(text):
+        return None
+    if call("list_orders", "").get("data", {}).get("orders"):
+        return None  # the buyer has orders: answer about those, not the item
+    data = call("get_product", products[0]["sku"]).get("data", {})
+    if data.get("status") == "ON_SALE" and int(data.get("inventory") or 0) > 0:
+        line = "这款现在有货，"
+    else:
+        line = "这款目前已下架或暂时没货，"
+    handoff(db, conversation, "Pre-sale shipping question needs the seller")
+    return line + "具体什么时候发货我这边确认不了，已经帮您转给人工客服，请稍等一下哦。"
 
 
 def handoff(db: Session, conversation: Conversation, reason: str) -> str:
@@ -26,7 +87,7 @@ def handoff(db: Session, conversation: Conversation, reason: str) -> str:
     event('local.handoff', '进入人工队列', input={'reason': reason},
           output={'conversation_status': 'WAITING_USER', 'agent_id': None})
     mark(handoff=True, handoff_reason=reason, outcome='HANDOFF')
-    return "我暂时无法可靠处理这个问题，已为您转接人工客服。"
+    return "这个问题我需要请人工客服确认一下，已经帮您转过去了，请稍等哦。"
 
 
 def answer(db: Session, conversation: Conversation, customer: User, text: str,
@@ -71,15 +132,32 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
         if intent == "human":
             response = handoff(db, conversation, "User requested human")
         elif intent == "chitchat":
-            response = "您好，我可以帮您查询订单、物流、退款进度，或解答售后规则。"
+            response = _greeting(conversation, text, call)
         elif intent == "clarify":
             mark(outcome='CLARIFY')
-            response = decision.question or "请补充商品名称或订单号，我会查询实际信息。"
+            response = decision.question or "您想问哪件商品或哪笔订单呢？发一下商品名称或订单号，我帮您查。"
+        elif (decision.route in ("business", "hybrid") and intent in ("product_query", "shipping_query")
+              and (presale := _presale_shipping(db, conversation, text, decision, routing_context, call))):
+            response = presale
+            composition('template', response, [])
+        elif intent in ("product_query", "knowledge") and (offer := _bargain(text, decision, routing_context, call)):
+            response = offer
+            composition('template', response, [])
         elif decision.route in ("business", "hybrid"):
             identifier = decision.order_id
             facts = None
             if intent == "product_query":
                 response, facts = product_reply(decision, routing_context, call)
+                if (facts and decision.product_field == "info" and not OVERVIEW.search(text)
+                        and purchase_query_from(text) is None):
+                    # Material, size, use...: the published product notes answer it, with the live
+                    # price and stock alongside. Nothing there means a person answers, not a guess.
+                    response, citations = _knowledge_answer(
+                        db, conversation, execution, text, f"{facts.get('name', '')} {text}".strip(),
+                        rag_config, prompt_config, selected_model, None, None, product=facts)
+                    composition('llm_knowledge' if not active_trace.get().values.get('handoff') else 'handoff',
+                                response, [{'citations': citations}])
+                    facts = "answered"
             elif not identifier:
                 result = call("list_orders", "")
                 orders = result.get("data", {}).get("orders", [])[:5]
@@ -93,8 +171,8 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
                     identifier = orders[0]["order_id"]
                 else:
                     listing = "；".join(f"{item['order_id']}：{STATUS_LABELS.get(item.get('status'), item.get('status'))}" for item in orders)
-                    response = ("您说的是哪笔订单？请回复订单号。最近订单：" + listing
-                                if orders else "暂未查到订单，请提供订单号以便进一步查询。")
+                    response = ("您说的是哪笔订单呢？最近的订单有：" + listing + "，回复订单号就行。"
+                                if orders else "暂时没查到您的订单，方便发一下订单号吗？")
                     mark(outcome='CLARIFY')
             if identifier and intent == "business_action":
                 action = decision.action
@@ -121,10 +199,12 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
                     response = handoff(db, conversation, "Business API returned no displayable facts")
                 else:
                     response = (refund_reply(identifier, data) if intent == "refund_query"
-                                else f"订单 {identifier}：" + facts_reply(data))
+                                else f"订单 {identifier}：" + facts_reply(data).rstrip("。"))
                     if intent == "refund_eligibility":
-                        response += "。" + ("业务系统当前允许提交退款申请，最终退货条件需结合政策核实。" if facts.get("eligible") and not facts.get("requires_human_approval") else "业务系统当前不能直接提交退款申请，请联系人工客服核实。")
-            if decision.route == "hybrid" and facts:
+                        response += "。" + ("这笔订单目前可以申请退款，具体以退货规则为准。" if facts.get("eligible") and not facts.get("requires_human_approval") else "这笔订单暂时不能直接申请退款，需要人工客服核实，回复“人工”就能转接。")
+            if facts == "answered":
+                pass
+            elif decision.route == "hybrid" and facts:
                 composition('template', response, [{'node_id': active_trace.get().last_business_node, 'business_facts': facts}])
                 policy, citations = _knowledge_answer(db, conversation, execution, text, decision.knowledge_query or text,
                     rag_config, prompt_config, selected_model, None, facts)
@@ -142,10 +222,10 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
     except ProviderError as exc:
         if exc.code == "ORDER_NOT_FOUND_OR_FORBIDDEN":
             execution.status = "SUCCESS"
-            response = "未查到属于当前用户的这笔订单。请确认订单号和当前登录身份；运营创建的订单需要切换至下单客户后查询。"
+            response = "没有查到您名下的这笔订单，麻烦核对一下订单号哦。"
         elif exc.code == "PRODUCT_NOT_FOUND":
             execution.status = "SUCCESS"
-            response = "未查到这件商品，请确认商品名称或 SKU。"
+            response = "没有找到这件商品，可以发一下商品名称或型号吗？"
         else:
             execution.status = "FAILED"
             execution.error = str(exc)[:500]
@@ -167,7 +247,7 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
 
 
 def _knowledge_answer(db, conversation, execution, text, query, rag_config, prompt_config, selected_model,
-                      on_delta=None, facts=None):
+                      on_delta=None, facts=None, product=None):
     citations = []
     all_matches = retrieve(db, conversation.tenant_id, query, conversation.account_id)
     matches = all_matches[:rag_config.get("final_top_k", 5)]
@@ -197,6 +277,11 @@ def _knowledge_answer(db, conversation, execution, text, query, rag_config, prom
         if facts and prompt_config.get("knowledge_facts_instruction"):
             system += "\n" + prompt_config["knowledge_facts_instruction"].strip()
             context.append("业务系统事实：" + str(facts))
+        if product:
+            live = {"售价": yuan(product["price"]) if product.get("price") is not None else None,
+                    "库存": product.get("inventory"), "状态": STATUS_LABELS.get(str(product.get("status")), product.get("status"))}
+            system += "\n" + PRODUCT_ANSWER.format(name=str(product.get("name", ""))[:80],
+                                                   facts={k: v for k, v in live.items() if v is not None})
         event('local.prompt', '组装知识回答提示词', input={'question': text, 'knowledge_query': query,
             'citations': citations, 'business_facts': facts, 'history': [],
             'history_used': False, 'knowledge_safety_instruction': safety_instruction,

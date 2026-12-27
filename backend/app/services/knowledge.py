@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, and_, or_
 from sqlalchemy.orm import Session
 from app.config.settings import settings
+from app.services.ai_settings import ai_config, unpin
 from app.models import Chunk, Document, DocumentVersion, ChannelAccount
 from app.providers.ai import ProviderError, embed, rerank
 from app.services.tracing import step, event, mark, safe_url
@@ -180,7 +181,7 @@ def ensure_index(dimension: int | None = None):
                 "content": {"type": "text", "analyzer": "standard"},
                 "tags": {"properties": {"type": {"type": "keyword"}, "category": {"type": "keyword"},
                     "valid_from": {"type": "date"}, "valid_until": {"type": "date"}}},
-                "embedding": {"type": "knn_vector", "dimension": dimension or s.embedding_dim,
+                "embedding": {"type": "knn_vector", "dimension": dimension or ai_config(s).embedding_dim,
                               "method": {"name": "hnsw", "engine": "lucene", "space_type": "cosinesimil"}}}}})
             r.raise_for_status()
         else:
@@ -189,7 +190,7 @@ def ensure_index(dimension: int | None = None):
             mapping.raise_for_status()
             properties = mapping.json()["knowledge_chunks"]["mappings"]["properties"]
             existing_dimension = properties["embedding"]["dimension"]
-            if existing_dimension != (dimension or s.embedding_dim):
+            if existing_dimension != (dimension or ai_config(s).embedding_dim):
                 raise ProviderError("OpenSearch embedding dimension differs from configuration; rebuild a matching index")
             if 'tags' not in properties:
                 update = client.put(url + '/_mapping', headers=search_headers(), json={'properties': {
@@ -203,8 +204,8 @@ def index_chunks(db: Session, version: DocumentVersion, document: Document,
     s = settings()
     if not s.opensearch_url:
         return 0
-    model_config = active_config(db, document.tenant_id, "model")
-    dimension = int(model_config.get("embedding_dim") or s.embedding_dim)
+    model_config = unpin(active_config(db, document.tenant_id, "model"), s)
+    dimension = int(model_config.get("embedding_dim") or ai_config(s).embedding_dim)
     ensure_index(dimension)
     if rows is None:
         rows = db.scalars(select(Chunk).where(Chunk.document_version_id == version.id)).all()
@@ -305,7 +306,7 @@ def _chunk_allowed(chunk: Chunk, filters: dict[str, str] | None = None) -> bool:
 def _retrieve(db: Session, tenant_id: int, query: str, use_opensearch: bool,
               account_id: int = 1, tag_filters: dict[str, str] | None = None) -> list[tuple[Chunk, str, float]]:
     s = settings()
-    model_config = active_config(db, tenant_id, "model")
+    model_config = unpin(active_config(db, tenant_id, "model"), settings())
     account = db.get(ChannelAccount, account_id)
     platform = account.platform_code if account else 'SELF'
     allowed = or_(Document.account_id == account_id,

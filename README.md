@@ -10,7 +10,7 @@
 - **电商业务演示**：提供拼多多演示买家、客服与订单数据，可在运营后台查看和管理商品、订单、客户等信息。
 - **人工客服协同**：客服可查看会话并接手需要人工处理的问题。
 - **知识库管理**：支持 FAQ 和文档切片管理、知识版本发布与回滚；已发布知识可从 MySQL 同步到 OpenSearch。
-- **模型与检索**：支持 DeepSeek 对话模型，以及阿里云百炼 Embedding 和 Rerank。
+- **大模型设置**：在运营后台“系统 → 大模型设置”选择服务商并填写 Key，不写在代码或配置文件里。对话模型默认 DeepSeek，也支持通义千问、Kimi、智谱、豆包、硅基流动、OpenAI、本机 Ollama 等 OpenAI 兼容服务；Embedding 和 Rerank 默认阿里云百炼。
 - **可观测与管理**：提供提问路由记录、运行分析、用户反馈、系统配置和权限管理等后台页面。
 - **可选异步处理**：Celery 使用 Redis 作为任务队列。默认关闭异步上传；启用后需另行启动 Celery worker。
 
@@ -23,8 +23,8 @@ flowchart LR
     FE --> API[FastAPI 后端]
     API --> DB[(MySQL 8<br/>业务数据与知识源数据)]
     API --> OS[(OpenSearch 3.8<br/>知识检索索引)]
-    API --> LLM[DeepSeek<br/>对话与意图分类]
-    API --> EMB[阿里云百炼<br/>Embedding / Rerank]
+    API --> LLM[大模型<br/>默认 DeepSeek]
+    API --> EMB[Embedding / Rerank<br/>默认阿里云百炼]
     API -.异步任务开启时.-> Redis[(Redis)]
     Redis -.Celery任务.-> Worker[Celery Worker]
 ```
@@ -144,13 +144,10 @@ cp .env.example backend/.env
 
 - `DATABASE_URL`：MySQL 连接地址。
 - `OPENSEARCH_URL=http://127.0.0.1:9200`：OpenSearch 地址。
-- `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`：DeepSeek 对话模型。
-- `EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`、`EMBEDDING_MODEL`、`EMBEDDING_DIM`：阿里云百炼 Embedding。
-- `RERANK_URL`、`RERANK_API_KEY`、`RERANK_MODEL`：阿里云百炼 Rerank。
 - `REDIS_URL`：启用异步上传或使用失败版本重试时需要；默认 `ASYNC_INGESTION=false`。
 - `JWT_SECRET`、`CUSTOMER_TOKEN_SECRET`：请设置为随机长密钥。
 
-LLM、Embedding 和 Rerank 官方文档： [DeepSeek Chat Completions](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion) · [阿里云百炼文本 Embedding](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api) · [阿里云百炼文本 Rerank](https://help.aliyun.com/zh/model-studio/text-rerank-api)。
+大模型的服务地址、模型名称和 API Key 不写在 `.env` 里，启动后在运营后台填写，见下文“配置大模型”。
 
 > 请勿将真实 API Key、数据库密码或生产密钥提交到 Git。
 
@@ -209,6 +206,24 @@ Windows 对应使用 `scripts\service.ps1`。OpenSearch 默认安装位置为 Li
 以上为本地演示账号。公开部署前请更换或禁用这些账号与默认密钥。
 
 登录运营账号后，进入“知识库 → 文档管理”，点击“同步已发布知识”，将 MySQL 中已发布的知识切片恢复到 OpenSearch。同步不会为缺少向量的切片重新生成 Embedding。
+
+### 配置大模型
+
+用管理员账号登录运营后台，进入“系统 → 大模型设置”，依次配置：
+
+| 模型 | 用途 | 默认服务商 | 未配置时 |
+| --- | --- | --- | --- |
+| 对话模型 | 回答买家、意图分类、AI 切片 | DeepSeek | 演示模式，只从知识库摘取原文回答 |
+| Embedding 向量模型 | 知识库向量检索 | 阿里云百炼 `text-embedding-v4` | 只用关键词检索 |
+| Rerank 重排模型 | 检索结果重排序，可选 | 阿里云百炼 | 不重排 |
+
+1. 选择服务商，接口地址和模型名称会自动填入，可按服务商控制台修改。
+2. 粘贴在服务商控制台创建的 API Key：[DeepSeek](https://platform.deepseek.com/api_keys) · [阿里云百炼](https://bailian.console.aliyun.com/?apiKey=1)。
+3. 点击“保存并测试”，提示“连接正常”即生效，无需重启。
+
+Key 保存在服务端数据库，页面只显示末 4 位。更换 Embedding 模型或向量维度后，需要重新向量化知识并重建索引。旧版本写在 `backend/.env` 的 `LLM_*`、`EMBEDDING_*`、`RERANK_*` 仍可作为后备，在后台保存后以后台为准。
+
+参考文档：[DeepSeek Chat Completions](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion) · [阿里云百炼文本 Embedding](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api) · [阿里云百炼文本 Rerank](https://help.aliyun.com/zh/model-studio/text-rerank-api)
 
 #### 页面预览
 

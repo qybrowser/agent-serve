@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config.settings import settings
+from app.services.ai_settings import ai_config, unpin
 from app.models import AuditLog, Conversation, User, Document, DocumentVersion, Message, PendingAction
 from app.services.tracing import trace_scope, active_trace, active_node, event, step, mark, composition
 from app.providers.business import business_tool
@@ -113,9 +114,9 @@ def _answer(db: Session, conversation: Conversation, customer: User, text: str,
     model_row = active_config_row(db, conversation.tenant_id, "model")
     prompt_config = active_prompt_values(db, conversation.tenant_id)
     rag_row = active_config_row(db, conversation.tenant_id, "rag")
-    model_config = model_row.value if model_row else {}
+    model_config = unpin(model_row.value if model_row else {}, settings())
     rag_config = rag_row.value if rag_row else {}
-    selected_model = model_config.get("llm_model") or ("demo-extractive" if settings().llm_mode == "mock" else settings().llm_model)
+    selected_model = model_config.get("llm_model") or ("demo-extractive" if ai_config(settings()).llm_mode == "mock" else ai_config(settings()).llm_model)
     execution = SimpleNamespace(intent=intent, status='RUNNING', error=None)
     versions = {'model': model_row.id if model_row else None, 'rag': rag_row.id if rag_row else None}
     mark(model=selected_model, config_versions=versions)

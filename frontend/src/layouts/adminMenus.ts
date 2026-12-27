@@ -49,7 +49,6 @@ export function adminMenus(role: string) {
       icon: "Cpu",
       visible: read,
       items: [
-        { key: "config-model", label: "LLM", icon: "Cpu" },
         { key: "config-prompt", label: "Prompt", icon: "EditPen" },
         { key: "embedding", label: "模型与向量", icon: "Connection" },
         { key: "config-rag", label: "检索参数", icon: "Search" },
@@ -73,6 +72,7 @@ export function adminMenus(role: string) {
       visible: read,
       items: [
         ...(admin ? [{ key: "accounts", label: "接入账号", icon: "Connection" }] : []),
+        ...(admin ? [{ key: "ai-settings", label: "大模型设置", icon: "Cpu" }] : []),
         ...(admin ? [{ key: "api-keys", label: "API Key 管理", icon: "Key" }] : []),
         ...(admin ? [{ key: "users", label: "用户管理", icon: "User" }] : []),
         { key: "roles", label: "角色与权限", icon: "Key" },

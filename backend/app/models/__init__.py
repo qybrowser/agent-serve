@@ -7,4 +7,5 @@ from .knowledge import Document, DocumentVersion, Chunk
 from .trace import QuestionTrace, QuestionTraceNode, QuestionTracePayload
 from .system import AuditLog, ConfigVersion, PromptTemplate
 from .api_key import IntegrationAPIKey
+from .ai_setting import AISetting
 from .eshop import EshopCustomer, EshopProduct, EshopOrder, EshopOrderItem, EshopPayment, EshopShipment, EshopRefund, EshopInventoryLog, EshopOperation

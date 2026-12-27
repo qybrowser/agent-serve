@@ -2,6 +2,7 @@ import re
 import json
 from sqlalchemy import select
 from app.config.settings import settings
+from app.services.ai_settings import ai_config
 from app.models import Message, QuestionTrace, QuestionTraceNode, Conversation
 from app.services.tracing import event, step, mark
 from app.providers.ai import ProviderError
@@ -260,7 +261,7 @@ def route_question(db, conversation, customer, text, model, prompt_config=None):
     decision = fallback
     event('local.rule', '本地规则判断', input={'question': text},
           output={'decision': fallback.model_dump(), 'strong_match': strong})
-    if not strong and settings().semantic_routing_enabled and settings().llm_mode != "mock":
+    if not strong and settings().semantic_routing_enabled and ai_config(settings()).llm_mode != "mock":
         mark(used_context=bool(context['history'] or context['confirmed_products'] or context['entity_state']['active_order_id']))
         try:
             with step('local.route_parse', '语义分类与解析', input=context) as node:
@@ -273,7 +274,7 @@ def route_question(db, conversation, customer, text, model, prompt_config=None):
             mark(fallback=True)
             event('local.fallback', '分类失败后使用规则', input={'code': exc.code}, output=fallback.model_dump())
     elif not strong:
-        source = "mock" if settings().llm_mode == "mock" else "rule"
+        source = "mock" if ai_config(settings()).llm_mode == "mock" else "rule"
     proposed = decision.model_dump()
     # Current explicit identifiers win. Prior customer identifiers are routing hints only;
     # business tools still verify ownership and fetch live facts on every read or write.

@@ -14,6 +14,7 @@ from app.api.v1 import configuration
 from app.api.v1 import websocket
 from app.api.v1 import traces
 from app.api.v1 import accounts
+from app.api.v1 import ai_settings
 
 router = APIRouter()
 router.include_router(eshop.router)
@@ -31,3 +32,4 @@ router.include_router(configuration.router)
 router.include_router(websocket.router)
 router.include_router(traces.router)
 router.include_router(accounts.router)
+router.include_router(ai_settings.router)

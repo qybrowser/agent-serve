@@ -3,6 +3,7 @@ import json
 import re
 from fastapi import HTTPException
 from app.config.settings import settings
+from app.services.ai_settings import ai_config
 from app.providers.ai import _post, ai_headers, ProviderError
 
 
@@ -56,7 +57,7 @@ def suggest_chunks(content: str, strategy: str, target_chars: int = 800,
     if not instruction or not instruction.strip():
         raise HTTPException(409, 'AI 切片提示词未配置')
     try:
-        configured = settings()
+        configured = ai_config(settings())
         base_url = configured.llm_base_url or configured.ai_base_url
         api_key = configured.llm_api_key or configured.ai_api_key
         if configured.llm_mode == 'mock' or not base_url or not api_key or not configured.llm_model:

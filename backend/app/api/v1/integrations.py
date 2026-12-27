@@ -345,7 +345,8 @@ def sync_goofish_products(body: GoofishProductSnapshotInput,
 
 @router.get('/api/admin/integrations')
 def integrations_info(user: User = Depends(role_required('ADMIN', 'KNOWLEDGE_MANAGER', 'VIEWER'))):
-    s = settings()
+    from app.services.ai_settings import ai_config
+    s = ai_config(settings())
     return {'llm': {'mode': s.llm_mode, 'model': s.llm_model, 'configured': bool(s.llm_api_key)},
             'embedding': {'model': s.embedding_model, 'dimensions': s.embedding_dim, 'configured': bool(s.embedding_api_key)},
             'rerank': {'model': s.rerank_model, 'configured': bool(s.rerank_api_key)},

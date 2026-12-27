@@ -6,6 +6,7 @@ import time
 from typing import Callable
 import httpx
 from app.config.settings import settings
+from app.services.ai_settings import ai_config
 from app.services.tracing import step, safe_url
 log = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ def ai_headers(api_key: str):
 
 
 def embed(texts: list[str], config: dict | None = None) -> list[list[float]]:
-    s = settings()
+    s = ai_config(settings())
     config = config or {}
     model = config.get("embedding_model") or s.embedding_model
     dimension = int(config.get("embedding_dim") or s.embedding_dim)
@@ -83,7 +84,7 @@ def embed(texts: list[str], config: dict | None = None) -> list[list[float]]:
 
 
 def rerank(query: str, documents: list[str], config: dict | None = None) -> list[int]:
-    s = settings()
+    s = ai_config(settings())
     model = (config or {}).get("rerank_model") or s.rerank_model
     if not s.rerank_url or not model:
         raise ProviderError("Reranker not configured")
@@ -101,7 +102,7 @@ def rerank(query: str, documents: list[str], config: dict | None = None) -> list
 
 
 def chat(system: str, user: str, model: str | None = None, on_delta: Callable[[str], None] | None = None) -> str:
-    s = settings()
+    s = ai_config(settings())
     if s.llm_mode == "mock":
         source = user.split("用户问题：", 1)[0]
         match = re.search(r"答[：:]\s*([^\n]+)", source)

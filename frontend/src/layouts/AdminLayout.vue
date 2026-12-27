@@ -69,6 +69,7 @@ const pages = {
   users: defineAsyncComponent(() => import("../views/admin/UsersPage.vue")),
   accounts: defineAsyncComponent(() => import("../views/admin/AccountsPage.vue")),
   "api-keys": defineAsyncComponent(() => import("../views/admin/APIKeysPage.vue")),
+  "ai-settings": defineAsyncComponent(() => import("../views/admin/AISettingsPage.vue")),
   dashboard: defineAsyncComponent(
     () => import("../views/admin/DashboardPage.vue"),
   ),

@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from sqlalchemy import inspect, select, text
 from app.config.settings import settings
 from app.core.database import engine, SessionLocal
-from app.models import Base, Tenant, User, ChannelAccount, IntegrationAPIKey
+from app.models import Base, Tenant, User, ChannelAccount, IntegrationAPIKey, AISetting
 from app.core.security import hash_password
 
 
@@ -21,6 +21,7 @@ def startup():
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE conversation ADD COLUMN product_sku VARCHAR(128) NULL"))
     IntegrationAPIKey.__table__.create(engine, checkfirst=True)
+    AISetting.__table__.create(engine, checkfirst=True)
     with SessionLocal() as db:
         if not db.get(Tenant, 1):
             db.add(Tenant(id=1, name="Default"))

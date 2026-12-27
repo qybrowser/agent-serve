@@ -1,10 +1,11 @@
 import json
 from app.config.settings import settings
+from app.services.ai_settings import ai_config
 from app.providers.ai import ProviderError, _post, ai_headers
 from app.schemas.routing import RoutingDecision
 
 def classify(context: dict, model: str | None = None, instruction: str | None = None) -> RoutingDecision:
-    s = settings()
+    s = ai_config(settings())
     base_url, api_key = s.llm_base_url or s.ai_base_url, s.llm_api_key or s.ai_api_key
     if not base_url or not api_key:
         raise ProviderError("Routing provider not configured", "routing_unavailable")
